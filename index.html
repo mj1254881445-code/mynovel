@@ -169,7 +169,22 @@ function showStatus(s){$('bookStatus').textContent=s;$('bookStatus').classList.r
 function toggleTheme(){let d=document.documentElement.dataset.theme==='dark';document.documentElement.dataset.theme=d?'light':'dark';localStorage.setItem('mn_theme',d?'light':'dark')}
 function applyTheme(){document.documentElement.dataset.theme=localStorage.getItem('mn_theme')||'light'}
 $('addBookBtn').onclick=addBookModal;$('modalClose').onclick=closeModal;$('modal').onclick=e=>{if(e.target===$('modal'))closeModal()};
-$('searchBtn').onclick=()=>{renderBooks();searchNetworkBooks()};$('searchBox').oninput=()=>{renderBooks();};
+$('searchBtn').onclick=()=>{
+  renderBooks();
+  searchNetworkBooks();
+};
+
+$('searchBox').oninput=()=>{
+  renderBooks();
+  searchNetworkBooksDebounced();
+};
+
+$('searchBox').onkeydown=(e)=>{
+  if(e.key==='Enter'){
+    clearTimeout(networkTimer);
+    searchNetworkBooks();
+  }
+};
 document.querySelectorAll('.tab').forEach(x=>x.onclick=()=>{document.querySelectorAll('.tab').forEach(y=>y.classList.remove('active'));x.classList.add('active');currentFilter=x.dataset.filter;renderBooks()});
 $('backHome').onclick=()=>showPage('homePage');$('addChapterBtn').onclick=addChapterModal;$('readFirst').onclick=()=>openReader(currentBook.lastChapter||0);$('downloadTxt').onclick=downloadTxt;$('checkUpdate').onclick=checkUpdate;
 $('deleteBook').onclick=async()=>{if(confirm('确定删除这本小说及其本机章节？')){await delBook(currentBook.id);currentBook=null;await refresh();showPage('homePage')}};
