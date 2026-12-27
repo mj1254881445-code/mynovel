@@ -28,3 +28,25 @@
 
 ## 重要限制
 浏览器受到同源策略（CORS）限制。第三方网站可能拒绝网页直接读取，或要求登录/订阅。此时请使用网站允许的下载/复制功能，再导入文件或粘贴章节。此应用不会绕过登录、付费墙、DRM 或访问控制。
+
+
+## V3 联网搜索（Cloudflare Worker + Brave Search）
+
+### 重要说明
+- GitHub Pages 继续托管前端；搜索请求通过 Cloudflare Worker 转发。
+- Brave Search API 的密钥必须配置为 Cloudflare Worker Secret：`BRAVE_API_KEY`。不要写入 `index.html`、`worker.js` 或公开仓库。
+- Cloudflare Workers Free 当前包含每日 100,000 次 Worker 请求；Brave Search API 并非完全免注册/免卡的免费服务，官方目前为每个 Search 计划每月提供 5 美元额度，启用时需要绑定信用卡。超出额度可能产生费用，请在 Brave 控制台检查用量和预付设置。
+- 搜索仅返回指定正版平台域名下的公开网页标题、摘要和链接；不抓取付费章节、不绕过登录、DRM 或平台访问限制。搜索到平台页面不等于平台已确认该作品当前授权状态。
+
+### 部署步骤
+1. 在 Cloudflare 注册/登录，进入 Workers & Pages，创建 Worker，名称可设为 `mynovel-search`。
+2. 将仓库中的 `worker.js` 全部复制到 Worker 编辑器，部署。
+3. 在 Worker 的 Settings → Variables and Secrets 中添加 Secret：名称 `BRAVE_API_KEY`，值为 Brave Search API Dashboard 生成的 API Key。
+4. 重新部署 Worker，然后打开 `https://你的-worker.workers.dev/health`，看到 `{"ok":true,...}` 即连接正常。
+5. 打开 MyNovel → 设置 → 联网搜索配置，填写 Worker 的 `https://...` 地址，保存并测试连接。
+6. 返回书架搜索小说名称。若搜索结果为空，可尝试书名加作者名，或使用正版平台快捷搜索。
+
+### Brave Search API
+- 官方说明与端点：https://api-dashboard.search.brave.com/documentation/services/web-search
+- 额度说明：https://api-dashboard.search.brave.com/documentation/resources/help-feedback
+- Cloudflare Workers 限额：https://developers.cloudflare.com/workers/platform/limits/
