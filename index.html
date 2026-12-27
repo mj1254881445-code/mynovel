@@ -127,21 +127,41 @@ async function searchNetworkBooks(){
  const q=$('searchBox').value.trim();
  if(q.length<2){$('networkResults').innerHTML='';$('networkStatus').classList.add('hidden');return}
  platformSearchLinks(q);
- setNetworkStatus('正在搜索正版图书目录，并准备官方平台入口…');
+ setNetworkStatus('正在查询图书目录…');
+ const renderGoogle=items=>items.map(item=>{
+  const v=item.volumeInfo||{},a=item.accessInfo||{};
+  return {title:v.title||'未命名',authors:(v.authors||[]).join('、')||'作者信息暂无',description:(v.description||'暂无简介').replace(/<[^>]*>/g,' ').slice(0,220),cover:v.imageLinks?.thumbnail||v.imageLinks?.smallThumbnail||'',publisher:v.publisher||'',date:v.publishedDate||'',preview:a.webReaderLink||v.previewLink||'',info:v.infoLink||('https://books.google.com/books?id='+encodeURIComponent(item.id)),pdf:a.pdf?.isAvailable===true,epub:a.epub?.isAvailable===true};
+ });
+ const renderOpenLibrary=docs=>docs.map(b=>({
+  title:b.title||'未命名',authors:(b.author_name||[]).join('、')||'作者信息暂无',
+  description:'出版年份：'+(b.first_publish_year||'暂无')+'；版本数：'+(b.edition_count||1)+'。此处为图书馆书目元数据，不代表可免费阅读全文。',
+  cover:b.cover_i?'https://covers.openlibrary.org/b/id/'+b.cover_i+'-M.jpg':'',
+  preview:'',info:'https://openlibrary.org'+(b.key||''),pdf:false,epub:false
+ }));
+ const renderCards=(items,label)=>items.length?'<h3 style="margin:14px 0 8px">'+label+'</h3>'+items.map(b=>'<div class="book"><div class="cover">'+(b.cover?'<img src="'+esc(b.cover.replace('http://','https://'))+'" alt="" style="width:52px;height:68px;object-fit:cover;border-radius:9px">':'📘')+'</div><div class="grow"><div class="booktitle">'+esc(b.title)+'</div><div class="muted">'+esc(b.authors)+' · '+esc(b.publisher||'')+' '+esc(b.date||'')+'</div><div class="muted">'+esc(b.description)+'</div><div class="actions">'+(b.preview?'<a class="filebtn" href="'+esc(b.preview)+'" target="_blank" rel="noopener">平台预览</a>':'')+'<a class="filebtn secondary" href="'+esc(b.info)+'" target="_blank" rel="noopener">查看书目 / 详情</a>'+(b.pdf||b.epub?'<span class="pill">平台标注可下载</span>':'')+'</div></div></div>').join(''):'';
+ let googleItems=[],libraryItems=[],errors=[];
  try{
-  const url='https://www.googleapis.com/books/v1/volumes?q='+encodeURIComponent(q)+'&maxResults=12&orderBy=relevance';
-  const response=await fetch(url,{headers:{Accept:'application/json'}});
-  if(!response.ok)throw new Error('图书目录服务返回 '+response.status);
-  const data=await response.json();
-  const items=(data.items||[]).map(item=>{
-   const v=item.volumeInfo||{},a=item.accessInfo||{};
-   return {id:item.id,title:v.title||'未命名',authors:(v.authors||[]).join('、')||'作者信息暂无',description:(v.description||'暂无简介').replace(/<[^>]*>/g,' ').slice(0,260),cover:v.imageLinks?.thumbnail||v.imageLinks?.smallThumbnail||'',publisher:v.publisher||'',date:v.publishedDate||'',preview:a.webReaderLink||v.previewLink||'',info:v.infoLink||('https://books.google.com/books?id='+encodeURIComponent(item.id)),pdf:a.pdf?.isAvailable===true,epub:a.epub?.isAvailable===true};
-  });
-  const cards=items.length?'<h3 style="margin:14px 0 8px">图书目录结果（Google Books）</h3>'+items.map(b=>'<div class="book"><div class="cover">'+(b.cover?'<img src="'+esc(b.cover.replace('http://','https://'))+'" alt="" style="width:52px;height:68px;object-fit:cover;border-radius:9px">':'📘')+'</div><div class="grow"><div class="booktitle">'+esc(b.title)+'</div><div class="muted">'+esc(b.authors)+' · '+esc(b.publisher)+' '+esc(b.date)+'</div><div class="muted">'+esc(b.description)+'</div><div class="actions">'+(b.preview?'<a class="filebtn" href="'+esc(b.preview)+'" target="_blank" rel="noopener">正版预览 / 阅读</a>':'')+'<a class="filebtn secondary" href="'+esc(b.info)+'" target="_blank" rel="noopener">查看图书详情</a>'+(b.pdf||b.epub?'<span class="pill">平台标注可下载</span>':'')+'</div></div></div>').join(''):'<p class="muted">图书目录没有返回匹配书籍。请使用上面的正版平台官网搜索入口查找网络连载小说。</p>';
-  $('networkResults').innerHTML=cards+$('networkResults').innerHTML;
-  setNetworkStatus('已完成目录查询。中文网络小说请点击正版平台官网搜索；官网结果、阅读权限及下载权限以平台实际显示为准。');
- }catch(error){
-  setNetworkStatus('图书目录接口暂不可用：'+error.message+'。正版平台官网搜索入口仍可使用。',true);
+  const u='https://www.googleapis.com/books/v1/volumes?q='+encodeURIComponent(q)+'&maxResults=10&orderBy=relevance';
+  const r=await fetch(u,{headers:{Accept:'application/json'}});
+  if(!r.ok)throw new Error('Google Books HTTP '+r.status);
+  const d=await r.json();googleItems=renderGoogle(d.items||[]);
+ }catch(e){errors.push(e.message)}
+ if(!googleItems.length){
+  try{
+   const u='https://openlibrary.org/search.json?q='+encodeURIComponent(q)+'&lang=zh&limit=10&fields=key,title,author_name,first_publish_year,cover_i,has_fulltext,edition_count';
+   const r=await fetch(u,{headers:{Accept:'application/json'}});
+   if(!r.ok)throw new Error('Open Library HTTP '+r.status);
+   const d=await r.json();libraryItems=renderOpenLibrary(d.docs||[]);
+  }catch(e){errors.push(e.message)}
+ }
+ const html=renderCards(googleItems,'图书目录结果（Google Books）')+renderCards(libraryItems,'备用图书馆目录（Open Library）');
+ $('networkResults').innerHTML=html+$('networkResults').innerHTML;
+ if(googleItems.length){
+  setNetworkStatus('已从 Google Books 获取 '+googleItems.length+' 条书目。中文网络连载作品请使用下方正版平台官网搜索；阅读及下载权限以平台显示为准。');
+ }else if(libraryItems.length){
+  setNetworkStatus('Google Books 暂不可用，已切换 Open Library，找到 '+libraryItems.length+' 条书目。该目录主要提供书目信息，不保证有全文或中文网络连载。');
+ }else{
+  setNetworkStatus('自动目录暂不可用（'+errors.join('；')+'）。正版平台官网搜索入口仍可使用；起点、晋江、番茄等平台未提供可直接用于本网页的公开统一搜索接口。',true);
  }
 }
 
