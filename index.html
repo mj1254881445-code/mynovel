@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#172033">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MyNovel">
+<link rel="manifest" href="manifest.webmanifest">
+<title>MyNovel 小说下载器</title>
+<style>
+:root{--bg:#f4f6fa;--panel:#fff;--ink:#172033;--muted:#6d7788;--line:#e5e9f0;--accent:#5b6df5;--soft:#eef0ff;--reader:#fff;--readerInk:#263247}
+[data-theme=dark]{--bg:#101522;--panel:#1b2434;--ink:#edf2fb;--muted:#a6b1c2;--line:#303b4e;--accent:#9aa6ff;--soft:#29304d;--reader:#171f2d;--readerInk:#e6eaf2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding-bottom:84px}
+header{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 12px) 16px 12px}
+.head{display:flex;align-items:center;justify-content:space-between}.brand{font-size:21px;font-weight:800;letter-spacing:.2px}.tag{font-size:11px;background:var(--soft);color:var(--accent);padding:5px 8px;border-radius:20px}
+main{max-width:760px;margin:auto;padding:16px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:15px;margin-bottom:14px}
+h2{font-size:17px;margin:0 0 12px}h3{font-size:15px;margin:0 0 5px}p{line-height:1.6}.muted{color:var(--muted);font-size:13px}.row{display:flex;gap:9px;align-items:center}.between{justify-content:space-between}.grow{flex:1;min-width:0}
+input,textarea,select{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:11px;padding:12px;font:inherit;outline:none}textarea{min-height:110px;resize:vertical;margin-top:8px}
+button,.filebtn{border:0;border-radius:11px;padding:11px 13px;background:var(--accent);color:white;font-weight:650;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button.secondary,.filebtn.secondary{background:var(--soft);color:var(--accent)}button.ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}button.danger{background:#b83c52}
+button:disabled{opacity:.45}.tabs{display:flex;gap:8px;overflow:auto;margin:0 0 14px}.tab{white-space:nowrap;background:var(--panel);color:var(--muted);border:1px solid var(--line)}.tab.active{background:var(--accent);color:white}
+.book{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.book:last-child{border:0}.cover{width:52px;height:68px;border-radius:9px;background:linear-gradient(145deg,#6e7cf4,#283c70);display:grid;place-items:center;color:white;font-size:23px;flex-shrink:0}
+.booktitle{font-weight:700}.pill{font-size:11px;color:var(--accent);background:var(--soft);border-radius:20px;padding:3px 7px}
+.actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}.actions button{padding:8px 10px;font-size:12px}
+.hidden{display:none!important}.empty{text-align:center;color:var(--muted);padding:25px 8px}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:8;display:flex;justify-content:space-around;background:var(--panel);border-top:1px solid var(--line);padding:8px 4px calc(env(safe-area-inset-bottom) + 8px)}
+nav button{background:transparent;color:var(--muted);border-radius:9px;display:flex;flex-direction:column;gap:3px;font-size:11px;padding:6px 12px}nav button.active{color:var(--accent);background:var(--soft)}
+.reader{position:fixed;inset:0;z-index:20;background:var(--reader);color:var(--readerInk);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.readerbar{display:flex;align-items:center;justify-content:space-between;padding:12px 15px;border-bottom:1px solid var(--line);gap:8px}
+.readerbody{overflow:auto;max-width:720px;width:100%;margin:auto;padding:24px 22px 60px;font-family:Georgia,"Songti SC",serif;font-size:18px;line-height:1.95;white-space:pre-wrap;overflow-wrap:anywhere}
+.readerbody h2{font-size:20px;margin-bottom:18px}.readerfoot{display:flex;justify-content:space-between;padding:10px 15px;border-top:1px solid var(--line)}
+.small{font-size:12px}.status{padding:9px 11px;border-radius:10px;background:var(--soft);color:var(--accent);font-size:13px;margin-top:9px}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 5px}.modal{position:fixed;inset:0;background:#0008;z-index:30;display:grid;place-items:end center}.modalbox{width:100%;max-width:760px;max-height:88vh;overflow:auto;background:var(--panel);border-radius:20px 20px 0 0;padding:20px 16px calc(env(safe-area-inset-bottom) + 20px)}
+hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+</style>
+</head>
+<body>
+<header><div class="head"><div class="brand">📚 MyNovel</div><span class="tag">iPhone 小说下载器 V1.0</span></div></header>
+<main>
+<section id="homePage">
+ <div class="panel">
+  <h2>发现小说</h2>
+  <div class="row"><input id="searchBox" placeholder="搜索书名、作者或分类"><button id="searchBtn">搜索</button></div>
+  <p class="muted">搜索范围：你的书架和已导入的小说。可通过“添加小说”录入你有权访问的来源。</p>
+ </div>
+ <div class="tabs"><button class="tab active" data-filter="all">全部</button><button class="tab" data-filter="reading">最近阅读</button><button class="tab" data-filter="downloaded">已下载</button><button class="tab" data-filter="rank">排行榜</button></div>
+ <div class="panel"><div class="row between"><h2 id="listHeading">我的书架</h2><button class="secondary" id="addBookBtn">＋ 添加小说</button></div><div id="bookList"></div></div>
+ <div class="panel"><h2>快速导入</h2><p class="muted">导入手机里的 TXT 或 EPUB 文件，内容保存在本机浏览器数据库。</p><label class="filebtn secondary">选择 TXT / EPUB 文件<input id="fileImport" type="file" accept=".txt,.epub,text/plain,application/epub+zip" hidden></label><div id="importStatus" class="muted"></div></div>
+</section>
+<section id="bookPage" class="hidden">
+ <div class="row between"><button class="ghost" id="backHome">← 返回</button><button class="secondary" id="themeToggle">☾ 夜间模式</button></div>
+ <div class="panel" style="margin-top:12px"><div class="row"><div class="cover">📖</div><div class="grow"><h2 id="detailTitle"></h2><div class="muted" id="detailMeta"></div><div class="muted" id="detailStats"></div></div></div><div class="actions"><button id="readFirst">开始阅读</button><button class="secondary" id="downloadTxt">下载 TXT</button><button class="secondary" id="checkUpdate">检查更新</button><button class="ghost" id="deleteBook">删除</button></div><div id="bookStatus" class="status hidden"></div></div>
+ <div class="panel"><div class="row between"><h2>章节目录</h2><button class="secondary" id="addChapterBtn">＋ 添加章节</button></div><div id="chapterList"></div></div>
+ <div class="panel"><h2>小说来源 / 更新地址</h2><div class="muted" id="sourceText">尚未设置来源地址</div><p class="muted">网站允许直接读取时可尝试在线获取；若浏览器提示跨域限制，请使用“添加章节”粘贴正文。</p></div>
+</section>
+<section id="settingsPage" class="hidden">
+ <div class="panel"><h2>设置</h2><div class="row between"><div><b>夜间模式</b><div class="muted">切换阅读和应用主题</div></div><button class="secondary" id="settingsTheme">切换</button></div><hr><div class="row between"><div><b>自动检查更新</b><div class="muted">应用保持打开时，每 24 小时检查一次已设置更新地址的书籍</div></div><input id="autoUpdate" type="checkbox" style="width:22px;height:22px"></div><hr><button class="danger" id="clearData">清空本机全部数据</button><p class="muted">数据保存在当前 iPhone 浏览器。清除 Safari 网站数据、换浏览器或卸载相关网页数据可能导致本地书籍丢失，请自行备份 TXT/EPUB。</p></div>
+ <div class="panel"><h2>使用说明</h2><p class="muted">1. 添加小说，填写书名和来源网址。2. 添加章节，可粘贴正文或填写可直接访问的章节网址。3. 章节保存后即可离线阅读和导出 TXT。4. EPUB 可从本机导入阅读。</p><p class="muted">小说排行榜根据本机书架的阅读次数生成，不代表全网榜单。V1.0 暂不提供第三方网站的账号登录、付费内容抓取或 DRM 解密。</p></div>
+</section>
+</main>
+<nav><button class="active" data-page="homePage">⌂<span>书架</span></button><button data-page="settingsPage">⚙<span>设置</span></button></nav>
+<div id="reader" class="reader hidden"><div class="readerbar"><button class="ghost" id="closeReader">✕</button><div class="grow small" id="readerBookTitle" style="text-align:center"></div><button class="ghost" id="readerTheme">☾</button></div><div class="readerbody" id="readerBody"></div><div class="readerfoot"><button class="secondary" id="prevChapter">上一章</button><span class="small" id="readerProgress"></span><button class="secondary" id="nextChapter">下一章</button></div></div>
+<div id="modal" class="modal hidden"><div class="modalbox"><div class="row between"><h2 id="modalTitle">添加</h2><button class="ghost" id="modalClose">关闭</button></div><div id="modalContent"></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script>
+const DB='mynovel_db', STORE='books';
+let db, books=[], currentBook=null, currentChapter=0, currentFilter='all', readerFont=18;
+const $=id=>document.getElementById(id);
+function openDB(){return new Promise((resolve,reject)=>{let r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE,{keyPath:'id'});r.onsuccess=()=>{db=r.result;resolve()};r.onerror=()=>reject(r.error)})}
+function saveBook(b){return new Promise((res,rej)=>{let t=db.transaction(STORE,'readwrite');t.objectStore(STORE).put(b);t.oncomplete=res;t.onerror=()=>rej(t.error)})}
+function getAll(){return new Promise((res,rej)=>{let r=db.transaction(STORE).objectStore(STORE).getAll();r.onsuccess=()=>res(r.result||[]);r.onerror=()=>rej(r.error)})}
+function delBook(id){return new Promise(res=>{let t=db.transaction(STORE,'readwrite');t.objectStore(STORE).delete(id);t.oncomplete=res})}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function refresh(){books=await getAll();renderBooks()}
+function renderBooks(){
+ let q=$('searchBox').value.trim().toLowerCase();
+ let arr=books.filter(b=>!q||[b.title,b.author,b.category].join(' ').toLowerCase().includes(q));
+ if(currentFilter==='reading')arr=arr.filter(b=>b.lastRead).sort((a,b)=>(b.lastRead||0)-(a.lastRead||0));
+ if(currentFilter==='downloaded')arr=arr.filter(b=>b.chapters?.length);
+ if(currentFilter==='rank')arr.sort((a,b)=>(b.readCount||0)-(a.readCount||0));
+ $('listHeading').textContent=currentFilter==='rank'?'本机阅读排行榜':'我的书架';
+ $('bookList').innerHTML=arr.length?arr.map(b=>`<div class="book"><div class="cover">📚</div><div class="grow"><div class="row between"><div class="booktitle">${esc(b.title)}</div>${currentFilter==='rank'?`<span class="pill">阅读 ${b.readCount||0}</span>`:''}</div><div class="muted">${esc(b.author||'作者未知')} · ${b.chapters?.length||0} 章</div><div class="muted">${esc(b.category||'未分类')}</div><div class="actions"><button data-open="${b.id}">打开</button><button class="secondary" data-read="${b.id}">阅读</button></div></div></div>`).join(''):'<div class="empty">还没有小说。点击“添加小说”或导入 TXT / EPUB 开始使用。</div>';
+ document.querySelectorAll('[data-open]').forEach(x=>x.onclick=()=>showBook(x.dataset.open));
+ document.querySelectorAll('[data-read]').forEach(x=>x.onclick=()=>{showBook(x.dataset.read).then(()=>openReader(0))});
+}
+function showPage(id){['homePage','bookPage','settingsPage'].forEach(x=>$(x).classList.toggle('hidden',x!==id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===id))}
+async function showBook(id){currentBook=books.find(b=>b.id===id)||await getBook(id);if(!currentBook)return; $('detailTitle').textContent=currentBook.title;$('detailMeta').textContent=(currentBook.author||'作者未知')+' · '+(currentBook.category||'未分类');$('detailStats').textContent=(currentBook.chapters?.length||0)+' 个章节 · 阅读 '+(currentBook.readCount||0)+' 次';$('sourceText').textContent=currentBook.sourceUrl||'尚未设置来源地址';renderChapters();showPage('bookPage')}
+function getBook(id){return new Promise(res=>{let r=db.transaction(STORE).objectStore(STORE).get(id);r.onsuccess=()=>res(r.result)})}
+function renderChapters(){let cs=currentBook.chapters||[];$('chapterList').innerHTML=cs.length?cs.map((c,i)=>`<div class="row between" style="padding:10px 0;border-bottom:1px solid var(--line)"><div class="grow"><b>${esc(c.title||'第'+(i+1)+'章')}</b><div class="muted small">${c.content?'已保存，可离线阅读':c.url?'在线章节':'无正文'}</div></div><button class="secondary" data-ch="${i}">阅读</button></div>`).join(''):'<div class="empty">暂无章节，点击“添加章节”。</div>';document.querySelectorAll('[data-ch]').forEach(x=>x.onclick=()=>openReader(+x.dataset.ch))}
+function openModal(title,html,setup){$('modalTitle').textContent=title;$('modalContent').innerHTML=html;$('modal').classList.remove('hidden');if(setup)setup()}
+function closeModal(){$('modal').classList.add('hidden')}
+function addBookModal(){openModal('添加小说',`<label>小说名称 *</label><input id="newTitle" placeholder="例如：我的小说"><label>作者</label><input id="newAuthor" placeholder="作者名称"><label>分类</label><input id="newCategory" placeholder="玄幻、都市、言情…"><label>小说主页 / 更新地址（可选）</label><input id="newUrl" type="url" placeholder="https://example.com/book"><p class="muted">仅添加你有权访问的公开网址。网址不等于已成功导入正文。</p><button id="saveNewBook">保存到书架</button>`,()=>{$('saveNewBook').onclick=async()=>{let title=$('newTitle').value.trim();if(!title)return alert('请填写小说名称');let b={id:uid(),title,author:$('newAuthor').value.trim(),category:$('newCategory').value.trim(),sourceUrl:$('newUrl').value.trim(),chapters:[],readCount:0,created:Date.now()};await saveBook(b);closeModal();await refresh();showBook(b.id)}})}
+function addChapterModal(){openModal('添加章节',`<label>章节标题</label><input id="chTitle" placeholder="第一章"><label>章节网址（可选）</label><input id="chUrl" type="url" placeholder="https://example.com/chapter"><label>章节正文（粘贴文本，或稍后在线读取）</label><textarea id="chContent" placeholder="将你有权保存的章节正文粘贴到这里…"></textarea><button id="saveChapter">保存章节</button>`,()=>{$('saveChapter').onclick=async()=>{let title=$('chTitle').value.trim()||'第'+((currentBook.chapters||[]).length+1)+'章';let url=$('chUrl').value.trim(),content=$('chContent').value.trim();if(!url&&!content)return alert('请填写章节网址或正文');currentBook.chapters=currentBook.chapters||[];currentBook.chapters.push({title,url,content,added:Date.now()});await saveBook(currentBook);closeModal();await refresh();await showBook(currentBook.id)}})}
+async function fetchChapter(ch){if(ch.content)return ch.content;if(!ch.url)throw Error('该章节没有正文或网址');let r=await fetch(ch.url,{credentials:'omit'});if(!r.ok)throw Error('网页返回 '+r.status);let html=await r.text(),doc=new DOMParser().parseFromString(html,'text/html');doc.querySelectorAll('script,style,nav,header,footer,iframe,form').forEach(x=>x.remove());let text=(doc.querySelector('article')||doc.querySelector('main')||doc.body).innerText.trim();if(!text)throw Error('没有读取到正文');ch.content=text;await saveBook(currentBook);return text}
+async function openReader(i){if(!currentBook?.chapters?.length)return alert('请先添加章节');currentChapter=Math.max(0,Math.min(i,currentBook.chapters.length-1));let ch=currentBook.chapters[currentChapter];$('reader').classList.remove('hidden');$('readerBookTitle').textContent=currentBook.title;$('readerBody').textContent='正在加载章节…';$('readerProgress').textContent=(currentChapter+1)+' / '+currentBook.chapters.length;try{$('readerBody').textContent=(ch.title?ch.title+'\n\n':'')+await fetchChapter(ch);currentBook.readCount=(currentBook.readCount||0)+1;currentBook.lastRead=Date.now();currentBook.lastChapter=currentChapter;await saveBook(currentBook);await refresh()}catch(e){$('readerBody').textContent='暂时无法自动读取章节：'+e.message+'\n\n可能是网站禁止跨域读取（CORS）或需要登录。请返回章节目录，使用“添加章节”把你有权获取的正文粘贴保存后再离线阅读。'}}
+function readerMove(d){let n=currentChapter+d;if(n<0||n>=currentBook.chapters.length)return;openReader(n)}
+function downloadTxt(){let content=(currentBook.chapters||[]).map((c,i)=>(c.title||'第'+(i+1)+'章')+'\n\n'+(c.content||'[此章节尚未保存正文]')).join('\n\n\n');let blob=new Blob([currentBook.title+'\n\n'+content],{type:'text/plain;charset=utf-8'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=currentBook.title.replace(/[\\/:*?"<>|]/g,'_')+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
+async function importTxt(file){let text=await file.text();let title=file.name.replace(/\.[^.]+$/,'');let b={id:uid(),title,author:'',category:'本地导入',chapters:[{title:'全文',content:text}],readCount:0,created:Date.now()};await saveBook(b);await refresh();$('importStatus').textContent='已导入：'+title;showBook(b.id)}
+async function importEpub(file){if(!window.JSZip)throw Error('EPUB 解析组件未加载，请联网后刷新页面');let zip=await JSZip.loadAsync(file);let container=await zip.file('META-INF/container.xml')?.async('text');if(!container)throw Error('不是有效 EPUB 文件');let cdoc=new DOMParser().parseFromString(container,'application/xml');let opfPath=cdoc.querySelector('rootfile')?.getAttribute('full-path');if(!opfPath)throw Error('EPUB 缺少 OPF');let opf=await zip.file(opfPath)?.async('text');let odoc=new DOMParser().parseFromString(opf,'application/xml');let base=opfPath.split('/').slice(0,-1).join('/');let manifest={};odoc.querySelectorAll('manifest item').forEach(x=>manifest[x.getAttribute('id')]={href:x.getAttribute('href'),type:x.getAttribute('media-type')});let chapters=[];for(let item of odoc.querySelectorAll('spine itemref')){let m=manifest[item.getAttribute('idref')];if(!m)continue;let path=(base?base+'/':'')+decodeURIComponent(m.href);let f=zip.file(path);if(!f)continue;let raw=await f.async('text'),doc=new DOMParser().parseFromString(raw,'text/html');doc.querySelectorAll('script,style').forEach(x=>x.remove());let txt=(doc.body?.innerText||'').trim();if(txt)chapters.push({title:doc.querySelector('h1,h2,title')?.textContent?.trim()||'章节 '+(chapters.length+1),content:txt})}if(!chapters.length)throw Error('没有解析到 EPUB 正文');let title=odoc.querySelector('metadata title')?.textContent||file.name.replace(/\.epub$/i,'');let author=odoc.querySelector('metadata creator')?.textContent||'';let b={id:uid(),title,author,category:'EPUB 导入',chapters,readCount:0,created:Date.now()};await saveBook(b);await refresh();$('importStatus').textContent='已导入 EPUB：'+title;showBook(b.id)}
+async function checkUpdate(){if(!currentBook.sourceUrl)return alert('请先编辑小说并设置更新地址。V1.0 可通过添加章节保存更新内容。');showStatus('正在尝试访问更新地址…');try{let r=await fetch(currentBook.sourceUrl,{credentials:'omit'});if(!r.ok)throw Error('HTTP '+r.status);let t=await r.text();let doc=new DOMParser().parseFromString(t,'text/html');let title=doc.title||'更新页面';showStatus('已成功访问更新页：'+title+'。V1.0 暂不自动解析不同网站的章节目录，请复制新章节网址或正文，通过“添加章节”导入。')}catch(e){showStatus('自动检查失败：'+e.message+'。网站可能限制跨域或需要登录。可手动添加新章节。')}}
+function showStatus(s){$('bookStatus').textContent=s;$('bookStatus').classList.remove('hidden')}
+function toggleTheme(){let d=document.documentElement.dataset.theme==='dark';document.documentElement.dataset.theme=d?'light':'dark';localStorage.setItem('mn_theme',d?'light':'dark')}
+function applyTheme(){document.documentElement.dataset.theme=localStorage.getItem('mn_theme')||'light'}
+$('addBookBtn').onclick=addBookModal;$('modalClose').onclick=closeModal;$('modal').onclick=e=>{if(e.target===$('modal'))closeModal()};
+$('searchBtn').onclick=renderBooks;$('searchBox').oninput=renderBooks;
+document.querySelectorAll('.tab').forEach(x=>x.onclick=()=>{document.querySelectorAll('.tab').forEach(y=>y.classList.remove('active'));x.classList.add('active');currentFilter=x.dataset.filter;renderBooks()});
+$('backHome').onclick=()=>showPage('homePage');$('addChapterBtn').onclick=addChapterModal;$('readFirst').onclick=()=>openReader(currentBook.lastChapter||0);$('downloadTxt').onclick=downloadTxt;$('checkUpdate').onclick=checkUpdate;
+$('deleteBook').onclick=async()=>{if(confirm('确定删除这本小说及其本机章节？')){await delBook(currentBook.id);currentBook=null;await refresh();showPage('homePage')}};
+$('fileImport').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{if(f.name.toLowerCase().endsWith('.epub'))await importEpub(f);else await importTxt(f)}catch(err){alert('导入失败：'+err.message)}e.target.value=''};
+$('closeReader').onclick=()=>$('reader').classList.add('hidden');$('prevChapter').onclick=()=>readerMove(-1);$('nextChapter').onclick=()=>readerMove(1);
+$('themeToggle').onclick=toggleTheme;$('readerTheme').onclick=toggleTheme;$('settingsTheme').onclick=toggleTheme;
+$('clearData').onclick=async()=>{if(confirm('确定清空所有本机小说、章节和阅读记录？此操作不可撤销。')){let t=db.transaction(STORE,'readwrite');t.objectStore(STORE).clear();t.oncomplete=async()=>{await refresh();showPage('homePage')}}};
+$('autoUpdate').onchange=e=>localStorage.setItem('mn_auto',e.target.checked?'1':'0');
+document.querySelectorAll('nav button').forEach(x=>x.onclick=()=>showPage(x.dataset.page));
+async function autoCheck(){if(localStorage.getItem('mn_auto')!=='1')return;let last=+(localStorage.getItem('mn_lastcheck')||0);if(Date.now()-last<86400000)return;localStorage.setItem('mn_lastcheck',Date.now());for(let b of books.filter(x=>x.sourceUrl)){try{await fetch(b.sourceUrl,{credentials:'omit',mode:'no-cors'});}catch(e){}}}
+(async()=>{applyTheme();await openDB();await refresh();$('autoUpdate').checked=localStorage.getItem('mn_auto')==='1';await autoCheck();setInterval(autoCheck,60*60*1000)})().catch(e=>alert('应用初始化失败：'+e.message));
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body>
+</html>
