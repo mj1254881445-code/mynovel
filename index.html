@@ -43,7 +43,10 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
  <div class="panel">
   <h2>发现小说</h2>
   <div class="row"><input id="searchBox" placeholder="搜索书名、作者或分类"><button id="searchBtn">搜索</button></div>
-  <p class="muted">搜索范围：你的书架和已导入的小说。可通过“添加小说”录入你有权访问的来源。</p>
+  <p class="muted">联网搜索正版图书目录与可预览内容；完整阅读、购买和下载以版权平台提供的权限为准。</p>
+  <div id="networkStatus" class="status hidden" role="status"></div>
+  <div id="networkResults"></div>
+  <div class="muted" style="margin-top:10px">正版平台快捷搜索：<a id="qidianLink" target="_blank" rel="noopener">起点中文网</a> · <a id="yuewenLink" target="_blank" rel="noopener">阅文集团</a> · <a id="jjwxcLink" target="_blank" rel="noopener">晋江文学城</a> · <a id="fanqieLink" target="_blank" rel="noopener">番茄小说</a></div>
  </div>
  <div class="tabs"><button class="tab active" data-filter="all">全部</button><button class="tab" data-filter="reading">最近阅读</button><button class="tab" data-filter="downloaded">已下载</button><button class="tab" data-filter="rank">排行榜</button></div>
  <div class="panel"><div class="row between"><h2 id="listHeading">我的书架</h2><button class="secondary" id="addBookBtn">＋ 添加小说</button></div><div id="bookList"></div></div>
@@ -101,11 +104,45 @@ function downloadTxt(){let content=(currentBook.chapters||[]).map((c,i)=>(c.titl
 async function importTxt(file){let text=await file.text();let title=file.name.replace(/\.[^.]+$/,'');let b={id:uid(),title,author:'',category:'本地导入',chapters:[{title:'全文',content:text}],readCount:0,created:Date.now()};await saveBook(b);await refresh();$('importStatus').textContent='已导入：'+title;showBook(b.id)}
 async function importEpub(file){if(!window.JSZip)throw Error('EPUB 解析组件未加载，请联网后刷新页面');let zip=await JSZip.loadAsync(file);let container=await zip.file('META-INF/container.xml')?.async('text');if(!container)throw Error('不是有效 EPUB 文件');let cdoc=new DOMParser().parseFromString(container,'application/xml');let opfPath=cdoc.querySelector('rootfile')?.getAttribute('full-path');if(!opfPath)throw Error('EPUB 缺少 OPF');let opf=await zip.file(opfPath)?.async('text');let odoc=new DOMParser().parseFromString(opf,'application/xml');let base=opfPath.split('/').slice(0,-1).join('/');let manifest={};odoc.querySelectorAll('manifest item').forEach(x=>manifest[x.getAttribute('id')]={href:x.getAttribute('href'),type:x.getAttribute('media-type')});let chapters=[];for(let item of odoc.querySelectorAll('spine itemref')){let m=manifest[item.getAttribute('idref')];if(!m)continue;let path=(base?base+'/':'')+decodeURIComponent(m.href);let f=zip.file(path);if(!f)continue;let raw=await f.async('text'),doc=new DOMParser().parseFromString(raw,'text/html');doc.querySelectorAll('script,style').forEach(x=>x.remove());let txt=(doc.body?.innerText||'').trim();if(txt)chapters.push({title:doc.querySelector('h1,h2,title')?.textContent?.trim()||'章节 '+(chapters.length+1),content:txt})}if(!chapters.length)throw Error('没有解析到 EPUB 正文');let title=odoc.querySelector('metadata title')?.textContent||file.name.replace(/\.epub$/i,'');let author=odoc.querySelector('metadata creator')?.textContent||'';let b={id:uid(),title,author,category:'EPUB 导入',chapters,readCount:0,created:Date.now()};await saveBook(b);await refresh();$('importStatus').textContent='已导入 EPUB：'+title;showBook(b.id)}
 async function checkUpdate(){if(!currentBook.sourceUrl)return alert('请先编辑小说并设置更新地址。V1.0 可通过添加章节保存更新内容。');showStatus('正在尝试访问更新地址…');try{let r=await fetch(currentBook.sourceUrl,{credentials:'omit'});if(!r.ok)throw Error('HTTP '+r.status);let t=await r.text();let doc=new DOMParser().parseFromString(t,'text/html');let title=doc.title||'更新页面';showStatus('已成功访问更新页：'+title+'。V1.0 暂不自动解析不同网站的章节目录，请复制新章节网址或正文，通过“添加章节”导入。')}catch(e){showStatus('自动检查失败：'+e.message+'。网站可能限制跨域或需要登录。可手动添加新章节。')}}
+
+let networkTimer=null;
+function searchNetworkBooksDebounced(){clearTimeout(networkTimer);networkTimer=setTimeout(searchNetworkBooks,650)}
+function setNetworkStatus(message,isError=false){const el=$('networkStatus');el.textContent=message;el.classList.remove('hidden');el.style.color=isError?'#b83c52':'var(--accent)'}
+function platformSearchLinks(q){
+ const term=encodeURIComponent(q);
+ $('qidianLink').href='https://www.qidian.com/search?kw='+term;
+ $('yuewenLink').href='https://www.yuewen.com/search?keyword='+term;
+ $('jjwxcLink').href='https://www.jjwxc.net/search.php?kw='+term;
+ $('fanqieLink').href='https://fanqienovel.com/search/'+term;
+}
+async function searchNetworkBooks(){
+ const q=$('searchBox').value.trim();
+ if(q.length<2){$('networkResults').innerHTML='';$('networkStatus').classList.add('hidden');return}
+ platformSearchLinks(q);
+ setNetworkStatus('正在搜索正版图书目录…');
+ $('networkResults').innerHTML='';
+ try{
+  const url='https://www.googleapis.com/books/v1/volumes?q='+encodeURIComponent(q)+'&maxResults=12&printType=books&langRestrict=zh&orderBy=relevance';
+  const response=await fetch(url,{headers:{Accept:'application/json'}});
+  if(!response.ok)throw new Error('图书目录服务返回 '+response.status);
+  const data=await response.json();
+  const items=(data.items||[]).map(item=>{
+   const v=item.volumeInfo||{},a=item.accessInfo||{};
+   return {id:item.id,title:v.title||'未命名',authors:(v.authors||[]).join('、')||'作者信息暂无',description:(v.description||'暂无简介').replace(/<[^>]*>/g,' ').slice(0,260),cover:v.imageLinks?.thumbnail||v.imageLinks?.smallThumbnail||'',publisher:v.publisher||'',date:v.publishedDate||'',preview:a.webReaderLink||v.previewLink||'',info:v.infoLink||('https://books.google.com/books?id='+encodeURIComponent(item.id)),view:a.viewability||'UNKNOWN',pdf:a.pdf?.isAvailable===true,epub:a.epub?.isAvailable===true};
+  });
+  if(!items.length){setNetworkStatus('正版图书目录暂未找到匹配结果。可以使用下方正版平台快捷搜索。');return}
+  $('networkResults').innerHTML='<h3 style="margin:14px 0 8px">网络搜索结果（Google 图书目录）</h3>'+items.map(b=>'<div class="book"><div class="cover">'+(b.cover?'<img src="'+esc(b.cover.replace('http://','https://'))+'" alt="" style="width:52px;height:68px;object-fit:cover;border-radius:9px">':'📘')+'</div><div class="grow"><div class="booktitle">'+esc(b.title)+'</div><div class="muted">'+esc(b.authors)+' · '+esc(b.publisher)+' '+esc(b.date)+'</div><div class="muted">'+esc(b.description)+'</div><div class="actions">'+(b.preview?'<a class="filebtn" href="'+esc(b.preview)+'" target="_blank" rel="noopener">正版预览 / 阅读</a>':'')+'<a class="filebtn secondary" href="'+esc(b.info)+'" target="_blank" rel="noopener">查看正版来源</a>'+(b.pdf||b.epub?'<span class="pill">平台标注可下载</span>':'')+'</div></div></div>').join('');
+  setNetworkStatus('找到 '+items.length+' 条图书目录结果。可预览范围、下载权限和地区可用性由版权平台决定；本应用不会绕过付费或 DRM。');
+ }catch(error){
+  setNetworkStatus('联网搜索暂时失败：'+error.message+'。请检查网络，或点击下方正版平台快捷搜索。',true);
+ }
+}
+
 function showStatus(s){$('bookStatus').textContent=s;$('bookStatus').classList.remove('hidden')}
 function toggleTheme(){let d=document.documentElement.dataset.theme==='dark';document.documentElement.dataset.theme=d?'light':'dark';localStorage.setItem('mn_theme',d?'light':'dark')}
 function applyTheme(){document.documentElement.dataset.theme=localStorage.getItem('mn_theme')||'light'}
 $('addBookBtn').onclick=addBookModal;$('modalClose').onclick=closeModal;$('modal').onclick=e=>{if(e.target===$('modal'))closeModal()};
-$('searchBtn').onclick=renderBooks;$('searchBox').oninput=renderBooks;
+$('searchBtn').onclick=()=>{renderBooks();searchNetworkBooks()};$('searchBox').oninput=()=>{renderBooks();if($('searchBox').value.trim().length>=2)searchNetworkBooksDebounced()};
 document.querySelectorAll('.tab').forEach(x=>x.onclick=()=>{document.querySelectorAll('.tab').forEach(y=>y.classList.remove('active'));x.classList.add('active');currentFilter=x.dataset.filter;renderBooks()});
 $('backHome').onclick=()=>showPage('homePage');$('addChapterBtn').onclick=addChapterModal;$('readFirst').onclick=()=>openReader(currentBook.lastChapter||0);$('downloadTxt').onclick=downloadTxt;$('checkUpdate').onclick=checkUpdate;
 $('deleteBook').onclick=async()=>{if(confirm('确定删除这本小说及其本机章节？')){await delBook(currentBook.id);currentBook=null;await refresh();showPage('homePage')}};
