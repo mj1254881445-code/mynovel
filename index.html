@@ -60,6 +60,7 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 </section>
 <section id="settingsPage" class="hidden">
  <div class="panel"><h2>设置</h2><div class="row between"><div><b>夜间模式</b><div class="muted">切换阅读和应用主题</div></div><button class="secondary" id="settingsTheme">切换</button></div><hr><div class="row between"><div><b>自动检查更新</b><div class="muted">应用保持打开时，每 24 小时检查一次已设置更新地址的书籍</div></div><input id="autoUpdate" type="checkbox" style="width:22px;height:22px"></div><hr><button class="danger" id="clearData">清空本机全部数据</button><p class="muted">数据保存在当前 iPhone 浏览器。清除 Safari 网站数据、换浏览器或卸载相关网页数据可能导致本地书籍丢失，请自行备份 TXT/EPUB。</p></div>
+ <div class="panel"><h2>联网搜索配置（V3）</h2><p class="muted">填写 Cloudflare Worker 部署后生成的地址，例如 https://mynovel-search.你的账号.workers.dev。此处只保存 Worker 地址，不保存搜索 API 密钥。</p><label>Cloudflare Worker 地址</label><input id="searchApiUrl" type="url" placeholder="https://你的-worker.workers.dev"><div class="actions"><button id="saveSearchApi">保存搜索地址</button><button class="secondary" id="testSearchApi">测试连接</button></div><div id="searchApiStatus" class="status hidden"></div><p class="muted">Brave Search API 密钥必须保存在 Cloudflare Worker 的 Secret 中，不要粘贴到 GitHub 或网页里。</p></div>
  <div class="panel"><h2>使用说明</h2><p class="muted">1. 添加小说，填写书名和来源网址。2. 添加章节，可粘贴正文或填写可直接访问的章节网址。3. 章节保存后即可离线阅读和导出 TXT。4. EPUB 可从本机导入阅读。</p><p class="muted">小说排行榜根据本机书架的阅读次数生成，不代表全网榜单。V1.0 暂不提供第三方网站的账号登录、付费内容抓取或 DRM 解密。</p></div>
 </section>
 </main>
@@ -127,41 +128,31 @@ async function searchNetworkBooks(){
  const q=$('searchBox').value.trim();
  if(q.length<2){$('networkResults').innerHTML='';$('networkStatus').classList.add('hidden');return}
  platformSearchLinks(q);
- setNetworkStatus('正在查询图书目录…');
- const renderGoogle=items=>items.map(item=>{
-  const v=item.volumeInfo||{},a=item.accessInfo||{};
-  return {title:v.title||'未命名',authors:(v.authors||[]).join('、')||'作者信息暂无',description:(v.description||'暂无简介').replace(/<[^>]*>/g,' ').slice(0,220),cover:v.imageLinks?.thumbnail||v.imageLinks?.smallThumbnail||'',publisher:v.publisher||'',date:v.publishedDate||'',preview:a.webReaderLink||v.previewLink||'',info:v.infoLink||('https://books.google.com/books?id='+encodeURIComponent(item.id)),pdf:a.pdf?.isAvailable===true,epub:a.epub?.isAvailable===true};
- });
- const renderOpenLibrary=docs=>docs.map(b=>({
-  title:b.title||'未命名',authors:(b.author_name||[]).join('、')||'作者信息暂无',
-  description:'出版年份：'+(b.first_publish_year||'暂无')+'；版本数：'+(b.edition_count||1)+'。此处为图书馆书目元数据，不代表可免费阅读全文。',
-  cover:b.cover_i?'https://covers.openlibrary.org/b/id/'+b.cover_i+'-M.jpg':'',
-  preview:'',info:'https://openlibrary.org'+(b.key||''),pdf:false,epub:false
- }));
- const renderCards=(items,label)=>items.length?'<h3 style="margin:14px 0 8px">'+label+'</h3>'+items.map(b=>'<div class="book"><div class="cover">'+(b.cover?'<img src="'+esc(b.cover.replace('http://','https://'))+'" alt="" style="width:52px;height:68px;object-fit:cover;border-radius:9px">':'📘')+'</div><div class="grow"><div class="booktitle">'+esc(b.title)+'</div><div class="muted">'+esc(b.authors)+' · '+esc(b.publisher||'')+' '+esc(b.date||'')+'</div><div class="muted">'+esc(b.description)+'</div><div class="actions">'+(b.preview?'<a class="filebtn" href="'+esc(b.preview)+'" target="_blank" rel="noopener">平台预览</a>':'')+'<a class="filebtn secondary" href="'+esc(b.info)+'" target="_blank" rel="noopener">查看书目 / 详情</a>'+(b.pdf||b.epub?'<span class="pill">平台标注可下载</span>':'')+'</div></div></div>').join(''):'';
- let googleItems=[],libraryItems=[],errors=[];
- try{
-  const u='https://www.googleapis.com/books/v1/volumes?q='+encodeURIComponent(q)+'&maxResults=10&orderBy=relevance';
-  const r=await fetch(u,{headers:{Accept:'application/json'}});
-  if(!r.ok)throw new Error('Google Books HTTP '+r.status);
-  const d=await r.json();googleItems=renderGoogle(d.items||[]);
- }catch(e){errors.push(e.message)}
- if(!googleItems.length){
-  try{
-   const u='https://openlibrary.org/search.json?q='+encodeURIComponent(q)+'&lang=zh&limit=10&fields=key,title,author_name,first_publish_year,cover_i,has_fulltext,edition_count';
-   const r=await fetch(u,{headers:{Accept:'application/json'}});
-   if(!r.ok)throw new Error('Open Library HTTP '+r.status);
-   const d=await r.json();libraryItems=renderOpenLibrary(d.docs||[]);
-  }catch(e){errors.push(e.message)}
+ const endpoint=(localStorage.getItem('mn_search_api')||'').trim().replace(/\/$/,'');
+ if(!endpoint){
+  setNetworkStatus('请先在“设置 → 联网搜索配置”填写 Cloudflare Worker 地址。正版平台快捷搜索仍可使用。',true);
+  return;
  }
- const html=renderCards(googleItems,'图书目录结果（Google Books）')+renderCards(libraryItems,'备用图书馆目录（Open Library）');
- $('networkResults').innerHTML=html+$('networkResults').innerHTML;
- if(googleItems.length){
-  setNetworkStatus('已从 Google Books 获取 '+googleItems.length+' 条书目。中文网络连载作品请使用下方正版平台官网搜索；阅读及下载权限以平台显示为准。');
- }else if(libraryItems.length){
-  setNetworkStatus('Google Books 暂不可用，已切换 Open Library，找到 '+libraryItems.length+' 条书目。该目录主要提供书目信息，不保证有全文或中文网络连载。');
- }else{
-  setNetworkStatus('自动目录暂不可用（'+errors.join('；')+'）。正版平台官网搜索入口仍可使用；起点、晋江、番茄等平台未提供可直接用于本网页的公开统一搜索接口。',true);
+ setNetworkStatus('正在搜索正版平台公开书目…');
+ try{
+  const u=new URL('/search',endpoint);u.searchParams.set('q',q);
+  const r=await fetch(u.toString(),{headers:{Accept:'application/json'}});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||('搜索服务 HTTP '+r.status));
+  const items=Array.isArray(d.results)?d.results:[];
+  if(!items.length){
+   $('networkResults').innerHTML='<div class="empty">暂未在已收录的正版平台检索到匹配结果。可尝试完整书名、作者名，或使用下方平台官网搜索。</div>'+$('networkResults').innerHTML;
+   setNetworkStatus('搜索服务正常，但本次没有找到已收录正版平台的匹配书目。',true);
+   return;
+  }
+  const cards=items.map(x=>{
+   const safeUrl=esc(x.url||'');
+   return '<div class="book"><div class="cover">📚</div><div class="grow"><div class="booktitle">'+esc(x.title||'未命名')+'</div><div class="muted">正版平台检索 · '+esc(x.domain||'')+'</div><div class="muted">'+esc(x.description||'暂无摘要')+'</div><div class="actions"><a class="filebtn" href="'+safeUrl+'" target="_blank" rel="noopener noreferrer">打开平台页面</a></div></div></div>';
+  }).join('');
+  $('networkResults').innerHTML='<h3 style="margin:14px 0 8px">联网搜索结果（正版平台）</h3>'+cards+$('networkResults').innerHTML;
+  setNetworkStatus('已找到 '+items.length+' 条正版平台公开网页结果。搜索结果仅用于定位书目；阅读、购买和下载权限以平台页面为准。');
+ }catch(e){
+  setNetworkStatus('联网搜索失败：'+e.message+'。请检查 Worker 地址、Brave API 密钥和网络连接。',true);
  }
 }
 
@@ -193,6 +184,9 @@ $('closeReader').onclick=()=>$('reader').classList.add('hidden');$('prevChapter'
 $('themeToggle').onclick=toggleTheme;$('readerTheme').onclick=toggleTheme;$('settingsTheme').onclick=toggleTheme;
 $('clearData').onclick=async()=>{if(confirm('确定清空所有本机小说、章节和阅读记录？此操作不可撤销。')){let t=db.transaction(STORE,'readwrite');t.objectStore(STORE).clear();t.oncomplete=async()=>{await refresh();showPage('homePage')}}};
 $('autoUpdate').onchange=e=>localStorage.setItem('mn_auto',e.target.checked?'1':'0');
+$('searchApiUrl').value=localStorage.getItem('mn_search_api')||'';
+$('saveSearchApi').onclick=()=>{const v=$('searchApiUrl').value.trim().replace(/\/$/,'');if(v&&!/^https:\/\//i.test(v)){ $('searchApiStatus').textContent='地址必须以 https:// 开头。';$('searchApiStatus').classList.remove('hidden');return;}localStorage.setItem('mn_search_api',v);$('searchApiStatus').textContent=v?'搜索服务地址已保存。':'已清空搜索服务地址。';$('searchApiStatus').classList.remove('hidden');};
+$('testSearchApi').onclick=async()=>{const v=$('searchApiUrl').value.trim().replace(/\/$/,'');if(!v)return alert('请先填写 Worker 地址');try{const r=await fetch(v+'/health');const d=await r.json();$('searchApiStatus').textContent=r.ok?(d.ok?'连接成功：Worker 正常运行。':'Worker 返回异常。'):'连接失败：HTTP '+r.status;}catch(e){$('searchApiStatus').textContent='连接失败：'+e.message;}$('searchApiStatus').classList.remove('hidden');};
 document.querySelectorAll('nav button').forEach(x=>x.onclick=()=>showPage(x.dataset.page));
 async function autoCheck(){if(localStorage.getItem('mn_auto')!=='1')return;let last=+(localStorage.getItem('mn_lastcheck')||0);if(Date.now()-last<86400000)return;localStorage.setItem('mn_lastcheck',Date.now());for(let b of books.filter(x=>x.sourceUrl)){try{await fetch(b.sourceUrl,{credentials:'omit',mode:'no-cors'});}catch(e){}}}
 (async()=>{applyTheme();await openDB();await refresh();$('autoUpdate').checked=localStorage.getItem('mn_auto')==='1';await autoCheck();setInterval(autoCheck,60*60*1000)})().catch(e=>alert('应用初始化失败：'+e.message));
