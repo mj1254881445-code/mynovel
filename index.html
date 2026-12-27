@@ -37,7 +37,7 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 </style>
 </head>
 <body>
-<header><div class="head"><div class="brand">📚 MyNovel</div><span class="tag">iPhone 小说下载器 V1.0</span></div></header>
+<header><div class="head"><div class="brand">📚 MyNovel</div><span class="tag">iPhone 小说下载器 V3.0</span></div></header>
 <main>
 <section id="homePage">
  <div class="panel">
@@ -107,7 +107,7 @@ async function importEpub(file){if(!window.JSZip)throw Error('EPUB 解析组件�
 async function checkUpdate(){if(!currentBook.sourceUrl)return alert('请先编辑小说并设置更新地址。V1.0 可通过添加章节保存更新内容。');showStatus('正在尝试访问更新地址…');try{let r=await fetch(currentBook.sourceUrl,{credentials:'omit'});if(!r.ok)throw Error('HTTP '+r.status);let t=await r.text();let doc=new DOMParser().parseFromString(t,'text/html');let title=doc.title||'更新页面';showStatus('已成功访问更新页：'+title+'。V1.0 暂不自动解析不同网站的章节目录，请复制新章节网址或正文，通过“添加章节”导入。')}catch(e){showStatus('自动检查失败：'+e.message+'。网站可能限制跨域或需要登录。可手动添加新章节。')}}
 
 let networkTimer=null;
-function searchNetworkBooksDebounced(){clearTimeout(networkTimer);networkTimer=setTimeout(searchNetworkBooks,650)}
+function searchNetworkBooksDebounced(){clearTimeout(networkTimer);networkTimer=setTimeout(searchNetworkBooks,1200)}
 function setNetworkStatus(message,isError=false){const el=$('networkStatus');el.textContent=message;el.classList.remove('hidden');el.style.color=isError?'#b83c52':'var(--accent)'}
 
 function platformSearchLinks(q){
