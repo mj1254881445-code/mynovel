@@ -108,33 +108,40 @@ async function checkUpdate(){if(!currentBook.sourceUrl)return alert('请先编�
 let networkTimer=null;
 function searchNetworkBooksDebounced(){clearTimeout(networkTimer);networkTimer=setTimeout(searchNetworkBooks,650)}
 function setNetworkStatus(message,isError=false){const el=$('networkStatus');el.textContent=message;el.classList.remove('hidden');el.style.color=isError?'#b83c52':'var(--accent)'}
+
 function platformSearchLinks(q){
  const term=encodeURIComponent(q);
  $('qidianLink').href='https://www.qidian.com/search?kw='+term;
  $('yuewenLink').href='https://www.yuewen.com/search?keyword='+term;
  $('jjwxcLink').href='https://www.jjwxc.net/search.php?kw='+term;
  $('fanqieLink').href='https://fanqienovel.com/search/'+term;
+ const sources=[
+  {name:'起点中文网',url:'https://www.qidian.com/search?kw='+term,desc:'阅文旗下正版原创网络文学'},
+  {name:'晋江文学城',url:'https://www.jjwxc.net/search.php?kw='+term,desc:'正版原创网络文学作品检索'},
+  {name:'番茄小说',url:'https://fanqienovel.com/search/'+term,desc:'正版网络小说平台'},
+  {name:'阅文集团',url:'https://www.yuewen.com/search?keyword='+term,desc:'正版数字阅读与版权平台'}
+ ];
+ $('networkResults').innerHTML='<h3 style="margin:14px 0 8px">正版平台搜索</h3>'+sources.map(x=>'<div class="book"><div class="cover">📚</div><div class="grow"><div class="booktitle">'+esc(x.name)+'</div><div class="muted">'+esc(x.desc)+'</div><div class="actions"><a class="filebtn" href="'+esc(x.url)+'" target="_blank" rel="noopener">在官网搜索“'+esc(q)+'”</a></div></div></div>').join('');
 }
 async function searchNetworkBooks(){
  const q=$('searchBox').value.trim();
  if(q.length<2){$('networkResults').innerHTML='';$('networkStatus').classList.add('hidden');return}
  platformSearchLinks(q);
- setNetworkStatus('正在搜索正版图书目录…');
- $('networkResults').innerHTML='';
+ setNetworkStatus('正在搜索正版图书目录，并准备官方平台入口…');
  try{
-  const url='https://www.googleapis.com/books/v1/volumes?q='+encodeURIComponent(q)+'&maxResults=12&printType=books&langRestrict=zh&orderBy=relevance';
+  const url='https://www.googleapis.com/books/v1/volumes?q='+encodeURIComponent(q)+'&maxResults=12&orderBy=relevance';
   const response=await fetch(url,{headers:{Accept:'application/json'}});
   if(!response.ok)throw new Error('图书目录服务返回 '+response.status);
   const data=await response.json();
   const items=(data.items||[]).map(item=>{
    const v=item.volumeInfo||{},a=item.accessInfo||{};
-   return {id:item.id,title:v.title||'未命名',authors:(v.authors||[]).join('、')||'作者信息暂无',description:(v.description||'暂无简介').replace(/<[^>]*>/g,' ').slice(0,260),cover:v.imageLinks?.thumbnail||v.imageLinks?.smallThumbnail||'',publisher:v.publisher||'',date:v.publishedDate||'',preview:a.webReaderLink||v.previewLink||'',info:v.infoLink||('https://books.google.com/books?id='+encodeURIComponent(item.id)),view:a.viewability||'UNKNOWN',pdf:a.pdf?.isAvailable===true,epub:a.epub?.isAvailable===true};
+   return {id:item.id,title:v.title||'未命名',authors:(v.authors||[]).join('、')||'作者信息暂无',description:(v.description||'暂无简介').replace(/<[^>]*>/g,' ').slice(0,260),cover:v.imageLinks?.thumbnail||v.imageLinks?.smallThumbnail||'',publisher:v.publisher||'',date:v.publishedDate||'',preview:a.webReaderLink||v.previewLink||'',info:v.infoLink||('https://books.google.com/books?id='+encodeURIComponent(item.id)),pdf:a.pdf?.isAvailable===true,epub:a.epub?.isAvailable===true};
   });
-  if(!items.length){setNetworkStatus('正版图书目录暂未找到匹配结果。可以使用下方正版平台快捷搜索。');return}
-  $('networkResults').innerHTML='<h3 style="margin:14px 0 8px">网络搜索结果（Google 图书目录）</h3>'+items.map(b=>'<div class="book"><div class="cover">'+(b.cover?'<img src="'+esc(b.cover.replace('http://','https://'))+'" alt="" style="width:52px;height:68px;object-fit:cover;border-radius:9px">':'📘')+'</div><div class="grow"><div class="booktitle">'+esc(b.title)+'</div><div class="muted">'+esc(b.authors)+' · '+esc(b.publisher)+' '+esc(b.date)+'</div><div class="muted">'+esc(b.description)+'</div><div class="actions">'+(b.preview?'<a class="filebtn" href="'+esc(b.preview)+'" target="_blank" rel="noopener">正版预览 / 阅读</a>':'')+'<a class="filebtn secondary" href="'+esc(b.info)+'" target="_blank" rel="noopener">查看正版来源</a>'+(b.pdf||b.epub?'<span class="pill">平台标注可下载</span>':'')+'</div></div></div>').join('');
-  setNetworkStatus('找到 '+items.length+' 条图书目录结果。可预览范围、下载权限和地区可用性由版权平台决定；本应用不会绕过付费或 DRM。');
+  const cards=items.length?'<h3 style="margin:14px 0 8px">图书目录结果（Google Books）</h3>'+items.map(b=>'<div class="book"><div class="cover">'+(b.cover?'<img src="'+esc(b.cover.replace('http://','https://'))+'" alt="" style="width:52px;height:68px;object-fit:cover;border-radius:9px">':'📘')+'</div><div class="grow"><div class="booktitle">'+esc(b.title)+'</div><div class="muted">'+esc(b.authors)+' · '+esc(b.publisher)+' '+esc(b.date)+'</div><div class="muted">'+esc(b.description)+'</div><div class="actions">'+(b.preview?'<a class="filebtn" href="'+esc(b.preview)+'" target="_blank" rel="noopener">正版预览 / 阅读</a>':'')+'<a class="filebtn secondary" href="'+esc(b.info)+'" target="_blank" rel="noopener">查看图书详情</a>'+(b.pdf||b.epub?'<span class="pill">平台标注可下载</span>':'')+'</div></div></div>').join(''):'<p class="muted">图书目录没有返回匹配书籍。请使用上面的正版平台官网搜索入口查找网络连载小说。</p>';
+  $('networkResults').innerHTML=cards+$('networkResults').innerHTML;
+  setNetworkStatus('已完成目录查询。中文网络小说请点击正版平台官网搜索；官网结果、阅读权限及下载权限以平台实际显示为准。');
  }catch(error){
-  setNetworkStatus('联网搜索暂时失败：'+error.message+'。请检查网络，或点击下方正版平台快捷搜索。',true);
+  setNetworkStatus('图书目录接口暂不可用：'+error.message+'。正版平台官网搜索入口仍可使用。',true);
  }
 }
 
